@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>rollyGPT — Business Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg1:#0a0a08;--bg2:#111110;--bg3:#181816;
+  --amber:#f59e0b;--amber-dim:rgba(245,158,11,0.12);--amber-glow:rgba(245,158,11,0.3);
+  --green:#22c55e;--red:#ef4444;--blue:#60a5fa;--purple:#a78bfa;
+  --glass:rgba(255,255,255,0.03);--glass-b:rgba(255,255,255,0.08);
+  --text:#f0ede8;--muted:#7a7770;
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg1);color:var(--text);display:flex;flex-direction:column;}
+
+/* BG */
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(245,158,11,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,0.025) 1px,transparent 1px);background-size:40px 40px;}
+.bg-orb{position:fixed;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,0.05),transparent 70%);top:-200px;right:-200px;pointer-events:none;z-index:0;}
+
+/* TOP BAR */
+.topbar{position:relative;z-index:10;background:rgba(10,10,8,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--glass-b);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.08em;background:linear-gradient(135deg,var(--amber),#fcd34d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-sub{font-family:'JetBrains Mono',monospace;font-size:0.62rem;color:var(--muted);letter-spacing:0.1em;margin-top:-2px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.ai-badge{font-family:'JetBrains Mono',monospace;font-size:0.6rem;padding:4px 10px;border-radius:20px;border:1px solid rgba(245,158,11,0.3);color:var(--amber);background:var(--amber-dim);}
+.history-btn{background:var(--glass);border:1px solid var(--glass-b);border-radius:8px;padding:7px 12px;color:var(--muted);font-size:0.75rem;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif;}
+.history-btn:hover{border-color:rgba(245,158,11,0.3);color:var(--amber);}
+
+/* PAGES */
+.pages{flex:1;overflow-y:auto;position:relative;z-index:1;}
+.pages::-webkit-scrollbar{width:3px;}
+.pages::-webkit-scrollbar-thumb{background:var(--glass-b);border-radius:3px;}
+.page{display:none;padding:20px;min-height:100%;animation:fadeUp 0.25s ease;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* BOTTOM NAV */
+.bottom-nav{position:relative;z-index:10;background:rgba(10,10,8,0.95);backdrop-filter:blur(20px);border-top:1px solid var(--glass-b);display:flex;flex-shrink:0;padding-bottom:env(safe-area-inset-bottom);}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:11px 0;cursor:pointer;transition:all 0.2s;position:relative;-webkit-tap-highlight-color:transparent;}
+.nav-icon{color:var(--muted);transition:all 0.2s;}
+.nav-label{font-size:0.6rem;font-weight:600;letter-spacing:0.04em;color:var(--muted);transition:all 0.2s;text-transform:uppercase;}
+.nav-item.active .nav-icon{color:var(--amber);filter:drop-shadow(0 0 6px rgba(245,158,11,0.5));}
+.nav-item.active .nav-label{color:var(--amber);}
+.nav-item.active::before{content:'';position:absolute;top:0;left:15%;right:15%;height:2px;background:var(--amber);border-radius:0 0 3px 3px;box-shadow:0 0 10px var(--amber-glow);}
+
+/* SECTION TITLE */
+.page-title{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:0.05em;margin-bottom:2px;}
+.page-sub{font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);margin-bottom:18px;}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--glass-b);border-radius:18px;padding:20px;margin-bottom:14px;transition:border-color 0.2s;}
+.card:hover{border-color:rgba(245,158,11,0.15);}
+
+/* FIELD */
+.field{margin-bottom:16px;}
+.field label{display:block;font-family:'JetBrains Mono',monospace;font-size:0.62rem;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase;margin-bottom:7px;}
+.field textarea{width:100%;background:var(--bg3);border:1px solid var(--glass-b);border-radius:12px;padding:13px 15px;font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--text);outline:none;resize:vertical;min-height:90px;transition:border-color 0.3s;line-height:1.6;}
+.field textarea:focus{border-color:rgba(245,158,11,0.4);}
+.field textarea::placeholder{color:var(--muted);}
+.field select,.field input[type=text]{width:100%;background:var(--bg3);border:1px solid var(--glass-b);border-radius:12px;padding:12px 15px;font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--text);outline:none;transition:border-color 0.3s;-webkit-appearance:none;}
+.field select:focus,.field input[type=text]:focus{border-color:rgba(245,158,11,0.4);}
+.field select option{background:var(--bg3);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:480px){.field-row{grid-template-columns:1fr;}}
+.select-wrap{position:relative;}
+.select-wrap::after{content:'▾';position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;}
+
+/* COMPARE TOGGLE */
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;cursor:pointer;padding:12px;background:var(--bg3);border:1px solid var(--glass-b);border-radius:12px;}
+.toggle-track{width:38px;height:20px;background:var(--bg1);border:1px solid var(--glass-b);border-radius:10px;position:relative;transition:all 0.3s;flex-shrink:0;}
+.toggle-track.on{background:var(--amber-dim);border-color:rgba(245,158,11,0.4);}
+.toggle-thumb{width:14px;height:14px;border-radius:50%;background:var(--muted);position:absolute;top:2px;left:2px;transition:all 0.3s;}
+.toggle-track.on .toggle-thumb{left:20px;background:var(--amber);}
+.toggle-text{font-size:0.82rem;color:var(--muted);}
+.toggle-text strong{color:var(--text);}
+.idea-b{display:none;border-top:1px solid var(--glass-b);padding-top:14px;margin-top:4px;}
+.idea-b.show{display:block;animation:fadeUp 0.25s ease;}
+
+/* SUBMIT BTN */
+.submit-btn{width:100%;background:linear-gradient(135deg,#92400e,var(--amber));border:none;border-radius:14px;padding:15px;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:0.1em;color:#000;cursor:pointer;transition:all 0.25s;margin-top:6px;}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px var(--amber-glow);}
+.submit-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.btn-text{}
+.btn-loading{display:none;align-items:center;justify-content:center;gap:8px;}
+.submit-btn.loading .btn-text{display:none;}
+.submit-btn.loading .btn-loading{display:flex;}
+.spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,0.3);border-top-color:#000;border-radius:50%;animation:spin 0.7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* RESULTS */
+.results{display:none;}
+.results.show{display:block;animation:fadeUp 0.3s ease;}
+
+/* SCORE HERO */
+.score-hero{background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--glass-b);border-radius:20px;padding:28px;margin-bottom:14px;text-align:center;position:relative;overflow:hidden;}
+.score-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(245,158,11,0.07),transparent 60%);}
+.score-label{font-family:'JetBrains Mono',monospace;font-size:0.62rem;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+.score-num{font-family:'Bebas Neue',sans-serif;font-size:4.5rem;letter-spacing:0.05em;line-height:1;margin-bottom:4px;}
+.score-bar-wrap{width:180px;height:5px;background:var(--bg3);border-radius:3px;margin:12px auto 0;overflow:hidden;}
+.score-bar{height:100%;border-radius:3px;transition:width 1.4s cubic-bezier(0.16,1,0.3,1);}
+.verdict-tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.68rem;letter-spacing:0.12em;padding:5px 14px;border-radius:20px;margin-top:12px;text-transform:uppercase;}
+
+/* NIGERIA */
+.nigeria-card{background:linear-gradient(135deg,rgba(34,197,94,0.04),rgba(245,158,11,0.04));border:1px solid rgba(34,197,94,0.18);border-radius:18px;padding:20px;margin-bottom:14px;}
+.nigeria-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.nigeria-num{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;color:var(--green);}
+.nigeria-bar-wrap{flex:1;height:7px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.nigeria-bar{height:100%;background:linear-gradient(90deg,var(--green),#86efac);border-radius:4px;transition:width 1.4s cubic-bezier(0.16,1,0.3,1);}
+
+/* ANALYSIS */
+.analysis-card{background:var(--bg2);border:1px solid var(--glass-b);border-radius:16px;padding:18px;margin-bottom:12px;animation:fadeUp 0.4s ease both;}
+.ac-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.ac-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.95rem;}
+.ac-title{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:0.06em;}
+.ac-rating{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:0.68rem;font-weight:600;padding:3px 9px;border-radius:7px;}
+.ac-body{font-size:0.85rem;color:var(--muted);line-height:1.7;}
+
+/* MONO LIST */
+.mono-list{list-style:none;display:flex;flex-direction:column;gap:10px;}
+.mono-item{background:var(--bg3);border:1px solid var(--glass-b);border-radius:12px;padding:13px 15px;display:flex;align-items:flex-start;gap:12px;}
+.mono-rank{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--amber);flex-shrink:0;line-height:1;}
+.mono-name{font-weight:600;font-size:0.88rem;margin-bottom:3px;}
+.mono-desc{font-size:0.78rem;color:var(--muted);line-height:1.5;}
+
+/* ACTION BTNS */
+.action-row{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+.action-btn{flex:1;min-width:100px;background:var(--glass);border:1px solid var(--glass-b);border-radius:11px;padding:11px 12px;font-family:'DM Sans',sans-serif;font-size:0.8rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:6px;}
+.action-btn:hover{border-color:rgba(245,158,11,0.3);color:var(--amber);}
+.action-btn.amber{background:var(--amber-dim);border-color:rgba(245,158,11,0.3);color:var(--amber);}
+
+/* STREAM */
+.streaming-text{font-size:0.85rem;color:var(--muted);line-height:1.7;white-space:pre-wrap;}
+.scursor{display:inline-block;width:2px;height:0.9em;background:var(--amber);margin-left:2px;animation:blink 0.8s step-end infinite;vertical-align:middle;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* COMPARE */
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+@media(max-width:480px){.compare-grid{grid-template-columns:1fr;}}
+.compare-card{background:var(--bg2);border:1px solid var(--glass-b);border-radius:16px;padding:18px;}
+.compare-card.winner{border-color:rgba(245,158,11,0.35);background:linear-gradient(135deg,var(--bg2),rgba(245,158,11,0.03));}
+.compare-score{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;line-height:1;}
+.winner-badge{font-family:'JetBrains Mono',monospace;font-size:0.55rem;padding:2px 7px;border-radius:5px;background:var(--amber-dim);border:1px solid rgba(245,158,11,0.3);color:var(--amber);margin-left:6px;vertical-align:middle;}
+
+/* ============ DISCOVER PAGE ============ */
+.cat-bar{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px;}
+.cat-bar::-webkit-scrollbar{display:none;}
+.pill{flex-shrink:0;font-family:'DM Sans',sans-serif;font-size:0.75rem;font-weight:600;padding:6px 14px;border-radius:20px;cursor:pointer;border:1px solid var(--glass-b);background:var(--glass);color:var(--muted);transition:all 0.2s;white-space:nowrap;}
+.pill.active,.pill:hover{border-color:rgba(245,158,11,0.35);color:var(--amber);background:var(--amber-dim);}
+
+.article-card{background:var(--bg2);border:1px solid var(--glass-b);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:all 0.2s;animation:fadeUp 0.4s ease both;cursor:pointer;text-decoration:none;display:block;color:inherit;}
+.article-card:hover{border-color:rgba(245,158,11,0.25);transform:translateY(-2px);}
+.article-body{padding:16px;}
+.article-meta{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+.article-source{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--amber);background:var(--amber-dim);border:1px solid rgba(245,158,11,0.2);padding:2px 8px;border-radius:5px;text-transform:uppercase;}
+.article-time{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);}
+.article-pts{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--green);}
+.article-title{font-weight:700;font-size:0.9rem;line-height:1.45;margin-bottom:6px;}
+.article-excerpt{font-size:0.78rem;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.article-footer{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--glass-b);font-family:'JetBrains Mono',monospace;font-size:0.62rem;color:var(--muted);}
+
+.refresh-row{display:flex;gap:10px;margin-bottom:14px;}
+.refresh-btn{flex:1;background:var(--glass);border:1px solid var(--glass-b);border-radius:11px;padding:11px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:0.8rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.refresh-btn:hover{border-color:rgba(245,158,11,0.3);color:var(--amber);}
+
+/* ============ LEARN PAGE ============ */
+.learn-hero{background:linear-gradient(135deg,rgba(167,139,250,0.08),rgba(245,158,11,0.06));border:1px solid rgba(167,139,250,0.15);border-radius:18px;padding:24px;margin-bottom:16px;}
+.learn-hero-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:0.05em;margin-bottom:6px;}
+.learn-hero-sub{font-size:0.82rem;color:var(--muted);line-height:1.5;}
+
+.track-tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px;}
+.track-tabs::-webkit-scrollbar{display:none;}
+.track-tab{flex-shrink:0;font-family:'DM Sans',sans-serif;font-size:0.75rem;font-weight:700;padding:7px 16px;border-radius:10px;cursor:pointer;border:1px solid var(--glass-b);background:var(--glass);color:var(--muted);transition:all 0.2s;}
+.track-tab.active{background:var(--purple);border-color:var(--purple);color:#fff;}
+
+.track-content{display:none;}
+.track-content.active{display:block;animation:fadeUp 0.25s ease;}
+
+.resource-card{background:var(--bg2);border:1px solid var(--glass-b);border-radius:16px;margin-bottom:10px;overflow:hidden;transition:all 0.2s;}
+.resource-card:hover{border-color:rgba(167,139,250,0.25);}
+.resource-inner{padding:16px;cursor:pointer;}
+.resource-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px;}
+.resource-emoji{width:38px;height:38px;border-radius:10px;background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.15);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+.resource-title{font-weight:700;font-size:0.9rem;line-height:1.35;margin-bottom:3px;}
+.resource-tag{font-family:'JetBrains Mono',monospace;font-size:0.58rem;color:var(--purple);text-transform:uppercase;letter-spacing:0.08em;}
+.resource-desc{font-size:0.8rem;color:var(--muted);line-height:1.6;}
+.resource-expanded{display:none;border-top:1px solid var(--glass-b);padding:16px;}
+.resource-expanded.show{display:block;animation:fadeUp 0.2s ease;}
+.resource-expanded p{font-size:0.82rem;color:var(--muted);line-height:1.7;margin-bottom:10px;}
+.resource-expanded ul{list-style:none;display:flex;flex-direction:column;gap:6px;}
+.resource-expanded li{font-size:0.82rem;color:var(--muted);padding-left:16px;position:relative;line-height:1.5;}
+.resource-expanded li::before{content:'→';position:absolute;left:0;color:var(--amber);}
+.resource-expanded li strong{color:var(--text);}
+.resource-link{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--amber);text-decoration:none;margin-top:12px;padding:7px 14px;border:1px solid rgba(245,158,11,0.3);border-radius:8px;background:var(--amber-dim);transition:all 0.2s;}
+.resource-link:hover{background:rgba(245,158,11,0.2);}
+
+.tip-card{background:linear-gradient(135deg,rgba(245,158,11,0.06),var(--bg2));border:1px solid rgba(245,158,11,0.18);border-radius:14px;padding:16px;margin-bottom:10px;}
+.tip-num{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--amber);line-height:1;margin-bottom:4px;}
+.tip-title{font-weight:700;font-size:0.9rem;margin-bottom:6px;}
+.tip-body{font-size:0.82rem;color:var(--muted);line-height:1.6;}
+
+/* HISTORY PANEL */
+.history-panel{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);}
+.history-panel.show{display:flex;align-items:flex-end;justify-content:center;}
+.history-sheet{background:var(--bg2);border:1px solid var(--glass-b);border-radius:20px 20px 0 0;width:100%;max-width:820px;max-height:80vh;overflow-y:auto;padding:24px 20px;animation:slideUp 0.3s ease;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.history-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.history-title{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:0.06em;}
+.close-btn{background:var(--glass);border:1px solid var(--glass-b);border-radius:8px;padding:7px 11px;color:var(--muted);cursor:pointer;font-size:0.78rem;}
+.history-item{background:var(--bg3);border:1px solid var(--glass-b);border-radius:12px;padding:14px;margin-bottom:8px;cursor:pointer;transition:all 0.2s;}
+.history-item:hover{border-color:rgba(245,158,11,0.3);}
+.history-item-title{font-weight:600;font-size:0.88rem;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.history-meta{font-family:'JetBrains Mono',monospace;font-size:0.62rem;color:var(--muted);display:flex;gap:10px;}
+.empty-state{text-align:center;padding:36px 20px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:0.78rem;line-height:1.8;}
+
+/* SKELETON */
+.sk{background:linear-gradient(90deg,var(--glass) 25%,rgba(255,255,255,0.05) 50%,var(--glass) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:7px;}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+footer{position:relative;z-index:1;border-top:1px solid var(--glass-b);padding:16px 20px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:0.62rem;color:var(--muted);flex-shrink:0;}
+footer span{color:var(--amber);}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-orb"></div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="logo">rollyGPT</div>
+    <div class="logo-sub">BUSINESS INTELLIGENCE</div>
+  </div>
+  <div class="topbar-right">
+    <div class="ai-badge">AI POWERED</div>
+    <button class="history-btn" onclick="openHistory()">📋 History</button>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div class="pages">
+
+  <!-- ===== VALIDATE PAGE ===== -->
+  <div class="page active" id="page-validate">
+    <div style="text-align:center;padding:28px 0 20px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;letter-spacing:0.18em;color:var(--amber);border:1px solid rgba(245,158,11,0.2);padding:4px 14px;border-radius:20px;background:var(--amber-dim);display:inline-block;margin-bottom:14px;">POWERED BY CLAUDE AI</div>
+      <h1 style="font-family:'Bebas Neue',sans-serif;font-size:clamp(2.4rem,9vw,4.5rem);letter-spacing:0.04em;line-height:0.95;margin-bottom:12px;">Is Your Idea<br><span style="background:linear-gradient(135deg,var(--amber),#fcd34d,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Worth Building?</span></h1>
+      <p style="font-size:0.88rem;color:var(--muted);max-width:420px;margin:0 auto;line-height:1.6;">Drop your idea. rollyGPT stress-tests it like a veteran investor — brutally honest, no sugar-coating.</p>
+    </div>
+
+    <div class="card">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:0.06em;color:var(--amber);margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        YOUR IDEA
+      </div>
+
+      <div class="field">
+        <label>Describe your business idea *</label>
+        <textarea id="ideaA" placeholder="e.g. A platform connecting Nigerian artisans with buyers across Africa. Sellers list handmade products, buyers pay via Paystack, we take 8% per transaction..." rows="4"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label>Industry</label>
+          <div class="select-wrap">
+            <select id="industry">
+              <option>Fintech</option><option>Edtech</option><option>Healthtech</option>
+              <option>E-commerce</option><option>Logistics</option><option>Agritech</option>
+              <option>SaaS / Software</option><option>Media & Entertainment</option>
+              <option>Real Estate</option><option>Energy / CleanTech</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Your Stage</label>
+          <div class="select-wrap">
+            <select id="stage">
+              <option>Just an idea</option><option>Have a prototype</option>
+              <option>Already launched</option><option>Looking for funding</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label>Target Market</label>
+          <input type="text" id="targetMarket" placeholder="e.g. Nigerian SMEs...">
+        </div>
+        <div class="field">
+          <label>Budget Range</label>
+          <div class="select-wrap">
+            <select id="budget">
+              <option>Under ₦500k</option><option>₦500k - ₦2M</option>
+              <option>₦2M - ₦10M</option><option>₦10M+</option>
+              <option>Bootstrapped / Zero budget</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Your Background (optional)</label>
+        <input type="text" id="background" placeholder="e.g. Software developer, 3 years, based in Lagos">
+      </div>
+
+      <div class="toggle-row" onclick="toggleCompare()">
+        <div class="toggle-track" id="toggleTrack"><div class="toggle-thumb"></div></div>
+        <span class="toggle-text"><strong>Compare two ideas</strong> — validate side by side</span>
+      </div>
+
+      <div class="idea-b" id="ideaBSection">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:0.06em;color:var(--amber);margin-bottom:12px;">IDEA B — YOUR CHALLENGER</div>
+        <div class="field">
+          <label>Describe your second idea *</label>
+          <textarea id="ideaB" placeholder="Describe your alternative idea..." rows="3"></textarea>
+        </div>
+      </div>
+
+      <button class="submit-btn" id="submitBtn" onclick="validate()">
+        <span class="btn-text">STRESS TEST MY IDEA →</span>
+        <span class="btn-loading"><div class="spinner"></div> rollyGPT IS THINKING...</span>
+      </button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results" id="results">
+      <div class="score-hero">
+        <div class="score-label">OVERALL VIABILITY SCORE</div>
+        <div class="score-num" id="scoreNum">—</div>
+        <div style="font-size:0.78rem;color:var(--muted);">out of 10</div>
+        <div class="score-bar-wrap"><div class="score-bar" id="scoreBar" style="width:0%"></div></div>
+        <div class="verdict-tag" id="verdictTag">—</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:8px;max-width:400px;margin-left:auto;margin-right:auto;" id="verdictReason"></div>
+      </div>
+
+      <div class="nigeria-card">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+          <span style="font-size:1.3rem;">🇳🇬</span>
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:0.06em;color:var(--green);">NIGERIA OPPORTUNITY SCORE</span>
+        </div>
+        <div class="nigeria-row">
+          <div class="nigeria-num" id="nigeriaNum">—</div>
+          <div class="nigeria-bar-wrap"><div class="nigeria-bar" id="nigeriaBar" style="width:0%"></div></div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted)">/10</div>
+        </div>
+        <div class="streaming-text" id="nigeriaText"></div>
+      </div>
+
+      <div id="analysisContainer"></div>
+
+      <div class="card" id="monoCard">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:0.06em;color:var(--amber);margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          MONETIZATION OPTIONS
+        </div>
+        <ul class="mono-list" id="monoList"></ul>
+      </div>
+
+      <div id="compareSection" style="display:none;">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:0.06em;color:var(--muted);margin-bottom:12px;">HEAD TO HEAD</div>
+        <div class="compare-grid">
+          <div class="compare-card" id="cCardA">
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:0.9rem;letter-spacing:0.06em;color:var(--muted);margin-bottom:8px;">IDEA A</div>
+            <div class="compare-score" id="cScoreA">—</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:6px;" id="cVerdictA"></div>
+          </div>
+          <div class="compare-card" id="cCardB">
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:0.9rem;letter-spacing:0.06em;color:var(--muted);margin-bottom:8px;">IDEA B</div>
+            <div class="compare-score" id="cScoreB">—</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:6px;" id="cVerdictB"></div>
+          </div>
+        </div>
+        <div class="card" id="compareVerdictCard"></div>
+      </div>
+
+      <div class="action-row">
+        <button class="action-btn amber" onclick="saveResult()">💾 Save</button>
+        <button class="action-btn" onclick="retryAnalysis()">🔄 Second Opinion</button>
+        <button class="action-btn" onclick="shareResult()">📤 Share</button>
+        <button class="action-btn" onclick="resetForm()">✕ New Idea</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DISCOVER PAGE ===== -->
+  <div class="page" id="page-discover">
+    <div class="page-title">Discover</div>
+    <div class="page-sub">Live startup & business articles</div>
+
+    <div class="cat-bar" id="discoverCats">
+      <div class="pill active" onclick="setDiscoverCat('top',this)">🔥 Top Stories</div>
+      <div class="pill" onclick="setDiscoverCat('new',this)">🆕 Latest</div>
+      <div class="pill" onclick="setDiscoverCat('show',this)">🚀 Show HN</div>
+      <div class="pill" onclick="setDiscoverCat('ask',this)">❓ Ask HN</div>
+      <div class="pill" onclick="setDiscoverCat('jobs',this)">💼 Jobs</div>
+    </div>
+
+    <div class="refresh-row">
+      <button class="refresh-btn" onclick="fetchDiscover(true)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        Refresh
+      </button>
+      <button class="refresh-btn" style="flex:2;background:var(--amber-dim);border-color:rgba(245,158,11,0.3);color:var(--amber);" onclick="window.open('https://news.ycombinator.com','_blank')">
+        Open Hacker News ↗
+      </button>
+    </div>
+
+    <div id="discoverList">
+      ${[...Array(6)].map((_,i)=>`<div class="article-card" style="animation-delay:${i*0.06}s"><div class="article-body"><div style="display:flex;gap:8px;margin-bottom:8px"><div class="sk" style="width:60px;height:16px"></div><div class="sk" style="width:50px;height:16px"></div></div><div class="sk" style="width:100%;height:15px;margin-bottom:5px"></div><div class="sk" style="width:75%;height:15px;margin-bottom:8px"></div><div class="sk" style="width:100%;height:12px;margin-bottom:3px"></div><div class="sk" style="width:60%;height:12px"></div></div></div>`).join('')}
+    </div>
+  </div>
+
+  <!-- ===== LEARN PAGE ===== -->
+  <div class="page" id="page-learn">
+    <div class="learn-hero">
+      <div class="learn-hero-title">📚 Build Your Knowledge</div>
+      <div class="learn-hero-sub">Everything you need to go from idea to product — curated for African founders building in 2026.</div>
+    </div>
+
+    <div class="track-tabs">
+      <div class="track-tab active" onclick="setLearnTrack('saas',this)">Build SaaS</div>
+      <div class="track-tab" onclick="setLearnTrack('ideas',this)">Find Ideas</div>
+      <div class="track-tab" onclick="setLearnTrack('customers',this)">Get Customers</div>
+      <div class="track-tab" onclick="setLearnTrack('nigeria',this)">🇳🇬 Nigeria Tips</div>
+      <div class="track-tab" onclick="setLearnTrack('funding',this)">Funding</div>
+    </div>
+
+    <div class="track-content active" id="track-saas">
+      ${learnData('saas')}
+    </div>
+    <div class="track-content" id="track-ideas">
+      ${learnData('ideas')}
+    </div>
+    <div class="track-content" id="track-customers">
+      ${learnData('customers')}
+    </div>
+    <div class="track-content" id="track-nigeria">
+      ${learnData('nigeria')}
+    </div>
+    <div class="track-content" id="track-funding">
+      ${learnData('funding')}
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="goTo('validate',this)">
+    <svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    <span class="nav-label">Validate</span>
+  </div>
+  <div class="nav-item" onclick="goTo('discover',this)">
+    <svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <span class="nav-label">Discover</span>
+  </div>
+  <div class="nav-item" onclick="goTo('learn',this)">
+    <svg class="nav-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+    <span class="nav-label">Learn</span>
+  </div>
+</div>
+
+<!-- HISTORY PANEL -->
+<div class="history-panel" id="historyPanel" onclick="if(event.target===this)closeHistory()">
+  <div class="history-sheet">
+    <div class="history-header">
+      <div class="history-title">PAST VALIDATIONS</div>
+      <button class="close-btn" onclick="closeHistory()">✕ Close</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<footer>Powered by <span>Claude AI</span> · Built by <span>rollyGPT & rolandorg</span> · 2026</footer>
+
+<script>
+const API_KEY = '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';
+let compareMode = false;
+let lastResult = null;
+let discoverCat = 'top';
+let discoverLoaded = false;
+
+// ============================
+// LEARN DATA (inline function)
+// ============================
+function learnData(track) {
+  const data = {
+    saas: [
+      { emoji:'🏗️', title:'What is SaaS and Why It Prints Money', tag:'FUNDAMENTALS', desc:'SaaS (Software as a Service) means people pay you monthly to use your software. No one buys it once — they rent it forever.', content:'<p>The beauty of SaaS is <strong>recurring revenue</strong>. If 100 people pay you ₦5,000/month, that\'s ₦500k every single month — predictable, scalable, and it grows as you add users.</p><p>Unlike selling a product once, SaaS compounds. A customer you signed up in January keeps paying in December.</p><ul><li><strong>MRR (Monthly Recurring Revenue)</strong> — the lifeblood metric. Track it obsessively.</li><li><strong>Churn rate</strong> — how many users cancel per month. Keep this below 5%.</li><li><strong>LTV (Lifetime Value)</strong> — how much a customer pays you before they leave.</li><li><strong>CAC (Customer Acquisition Cost)</strong> — how much you spend to get one customer. LTV must be 3x higher than CAC.</li></ul>', link:'https://www.paulgraham.com/growth.html', linkText:'Read: Startup = Growth (Paul Graham)' },
+      { emoji:'🛠️', title:'How to Build Your First SaaS Without Burning Out', tag:'BUILDING', desc:'The fastest path from idea to paying customers — without building everything at once.', content:'<p>The #1 mistake is building too much before talking to users. Here\'s the right order:</p><ul><li><strong>Week 1:</strong> Talk to 10 potential customers. Ask about their pain, not your solution.</li><li><strong>Week 2-3:</strong> Build the absolute minimum that solves one problem. One problem only.</li><li><strong>Week 4:</strong> Give it to 3 people for free. Watch them use it. Fix what breaks.</li><li><strong>Week 5:</strong> Ask them to pay. If they say yes, you have something real.</li></ul><p>Tech stack for a fast Nigerian SaaS: <strong>Next.js + Supabase + Paystack + Vercel</strong>. You can ship in days, not months.</p>', link:'https://www.indiehackers.com', linkText:'Visit: Indie Hackers Community' },
+      { emoji:'💳', title:'Paystack & Flutterwave — Monetizing in Nigeria', tag:'PAYMENTS', desc:'Accepting payments in Nigeria is easier than you think. Here\'s exactly how.', content:'<p>Both Paystack and Flutterwave are world-class. For most Nigerian SaaS products, <strong>Paystack is the better choice</strong> — simpler API, better documentation, and trusted by Nigerian users.</p><ul><li><strong>Paystack charges 1.5% per transaction</strong> (capped at ₦2,000) — very fair.</li><li>They support <strong>recurring subscriptions</strong> — perfect for SaaS monthly billing.</li><li>You can go live with just a business name and bank account — no CAC registration needed to start.</li><li>Flutterwave is better for <strong>multi-currency and pan-African</strong> products.</li></ul>', link:'https://paystack.com/docs', linkText:'Read: Paystack Documentation' },
+      { emoji:'📊', title:'Pricing Your SaaS in Nigeria', tag:'PRICING', desc:'How much should you charge? Most Nigerian founders charge too little.', content:'<p>The most common mistake: charging ₦1,000/month when your product saves someone ₦50,000/month. Price based on <strong>value delivered, not cost to build.</strong></p><ul><li><strong>Freemium</strong> works well in Nigeria — free tier builds trust, paid tier converts serious users.</li><li>Recommended starting price for B2B SaaS: <strong>₦5,000 - ₦25,000/month</strong> depending on the sector.</li><li>Charge <strong>annually with a discount</strong> — get a full year\'s cash upfront and reduce churn.</li><li>Never charge less than ₦2,500/month — anything lower signals low value.</li></ul>', link:'https://stripe.com/atlas/guides/saas-pricing', linkText:'Read: SaaS Pricing Guide' }
+    ],
+    ideas: [
+      { emoji:'🔍', title:'How to Find a Business Idea Worth Building', tag:'IDEATION', desc:'The best business ideas come from problems you personally experience, not from brainstorming sessions.', content:'<p>Paul Graham\'s rule: <strong>Live in the future, then build what\'s missing.</strong> Put yourself in environments where the future is happening — tech groups, startup communities, industry events — and notice what\'s broken.</p><ul><li><strong>The "scratch your own itch" method</strong> — what problem have YOU solved manually that others also face?</li><li><strong>The "complain audit"</strong> — for one week, write down every complaint you hear from friends, family, colleagues.</li><li><strong>The "10x improvement" filter</strong> — can you make something 10x cheaper, faster, or easier than what exists?</li><li><strong>The Nigeria gap</strong> — what works in the US/Europe that doesn\'t exist in Nigeria yet?</li></ul>', link:'https://www.ycombinator.com/library/8g-how-to-get-startup-ideas', linkText:'Read: How to Get Startup Ideas (YC)' },
+      { emoji:'🇳🇬', title:'20 Untapped Business Opportunities in Nigeria 2026', tag:'NIGERIA SPECIFIC', desc:'Sectors with huge demand and very few good solutions right now.', content:'<ul><li><strong>School management software</strong> — 180,000 private schools, most still use paper.</li><li><strong>Pension & compliance tools</strong> — NSITF, PAYE, NHF filing is a nightmare for SMEs.</li><li><strong>Freight & logistics coordination</strong> — merchants hate managing dispatchers manually.</li><li><strong>Agricultural supply chain</strong> — connecting farmers to buyers with price transparency.</li><li><strong>Mental health platforms</strong> — massive stigma is slowly breaking down.</li><li><strong>Trade finance for SMEs</strong> — bridging the funding gap for import/export businesses.</li><li><strong>Property management SaaS</strong> — landlords and estate agents still use WhatsApp.</li><li><strong>Bet tracking & sports data</strong> — 60M+ active bettors with zero analytics tools.</li></ul>' },
+      { emoji:'✅', title:'How to Validate Before Building Anything', tag:'VALIDATION', desc:'The fastest way to know if your idea is real — before writing a single line of code.', content:'<p>Validation means finding out if people will PAY for your solution — not just if they like it. "I would use that!" means nothing. "Here\'s my card" means everything.</p><ul><li><strong>The Landing Page Test</strong> — build a one-page site explaining your product. Add a "Join waitlist" button. Run ₦5,000 Facebook ads. If 50+ people sign up, the demand is real.</li><li><strong>The Manual Test</strong> — do the service manually for 5 people before automating anything. If they pay you for the manual version, build the automated version.</li><li><strong>The Pre-sale</strong> — charge people before you build. If they pay upfront for a product that doesn\'t exist yet, you\'ve validated harder than any survey could.</li></ul>' }
+    ],
+    customers: [
+      { emoji:'👥', title:'Getting Your First 100 Customers in Nigeria', tag:'GROWTH', desc:'No ads budget? No problem. Here\'s how to get early customers for almost nothing.', content:'<p>Your first customers should come from <strong>direct outreach</strong>, not advertising. Here\'s the playbook:</p><ul><li><strong>Start with your network</strong> — post on your WhatsApp status every single day. Tell everyone what you\'re building. Ask for referrals. This alone can get you 10-20 early users.</li><li><strong>Facebook Groups</strong> — Nigeria has massive, active groups for every niche. SME owners, landlords, school owners, traders. Join them, provide value, mention your product.</li><li><strong>Cold DMs</strong> — identify 20 target businesses on Instagram or LinkedIn. Send them a personalised message explaining how you solve their specific problem. Offer 3 months free.</li><li><strong>Partner with an influencer in your niche</strong> — not a celebrity, a micro-influencer with 5,000 engaged followers in your target market.</li></ul>' },
+      { emoji:'📱', title:'Using WhatsApp as a Sales Channel', tag:'NIGERIA TACTICS', desc:'WhatsApp is Nigeria\'s #1 business tool. Here\'s how to use it properly.', content:'<p>Most Nigerian business owners live in WhatsApp. If your product isn\'t accessible through or at least marketable through WhatsApp, you\'re making it harder than it needs to be.</p><ul><li><strong>WhatsApp Status</strong> — post daily updates, screenshots of happy customers, product demos. Your network sees it passively without feeling sold to.</li><li><strong>WhatsApp Business</strong> — set up a catalog, auto-replies, and quick responses. Looks professional.</li><li><strong>WhatsApp Broadcast Lists</strong> — build a list of leads and send targeted updates. Not a group — a broadcast. Recipients get it as a private message.</li><li><strong>Demo videos</strong> — a 60-second Loom video showing your product working beats any written pitch.</li></ul>' },
+      { emoji:'🔁', title:'Retention: Keeping Customers from Leaving', tag:'RETENTION', desc:'Getting customers is hard. Keeping them is where the money really is.', content:'<p>In SaaS, <strong>retention is more valuable than acquisition</strong>. A product with 80% annual retention and 0 new customers still grows in value. A product with 100 new customers per month but 90% churn is a leaking bucket.</p><ul><li><strong>Onboard obsessively</strong> — the first 7 days determine if a customer stays for a year. Call new signups personally. Walk them through the product.</li><li><strong>Monthly check-ins</strong> — a simple WhatsApp message: "Hey, how\'s it going with [product]? Anything I can help with?" builds loyalty.</li><li><strong>Listen to churned customers</strong> — when someone cancels, ask why. That feedback is gold.</li><li><strong>Feature announcements</strong> — keep users excited with monthly updates on what\'s new.</li></ul>' }
+    ],
+    nigeria: [
+      { emoji:'⚡', title:'Building a Startup in Nigeria — The Real Talk', tag:'REALITY CHECK', desc:'What nobody tells you about building a tech startup in Nigeria.', content:'<p>Nigeria is one of the most exciting startup markets in Africa — and one of the most challenging. Here\'s the honest picture:</p><ul><li><strong>Infrastructure is the tax</strong> — electricity, internet, logistics cost you more than they would elsewhere. Factor this into your pricing.</li><li><strong>Trust is everything</strong> — Nigerians are naturally skeptical of new products because of scams. Social proof, references, and face-to-face relationships close deals that ads never will.</li><li><strong>B2B over B2C</strong> — businesses pay more reliably than individuals. Start with business customers.</li><li><strong>Cash flow beats profit</strong> — collect payment upfront or on 30-day terms max. 90-day payment cycles will kill your business.</li><li><strong>Build for low bandwidth</strong> — your product must work on 3G. Not everyone has fast internet.</li></ul>' },
+      { emoji:'🏦', title:'Funding Options for Nigerian Startups', tag:'FUNDING', desc:'From grants to VCs — where to get money to grow your startup in Nigeria.', content:'<ul><li><strong>Tony Elumelu Foundation</strong> — ₦5M grant for African entrepreneurs. Apply annually at tefoundation.org.</li><li><strong>SMEDAN & BOI</strong> — government-backed loans at single digit interest for registered businesses.</li><li><strong>Microtraction</strong> — Nigeria\'s most active early-stage investor. $20K for 7% equity.</li><li><strong>Ventures Platform</strong> — Abuja-based VC, great for pre-seed Nigerian startups.</li><li><strong>Google for Startups Africa</strong> — free cloud credits, mentorship, no equity taken.</li><li><strong>Revenue-based financing</strong> — platforms like Brass offer working capital against your revenue. No equity lost.</li></ul>' },
+      { emoji:'📋', title:'Registering Your Business in Nigeria', tag:'LEGAL', desc:'CAC registration, taxes, and the paperwork you actually need.', content:'<p>You don\'t need to be registered to start, but you do need it to open a business account, raise funding, or sign contracts.</p><ul><li><strong>Business Name Registration</strong> — ₦10,000-15,000 at CAC. Done online in 1-3 days. Enough to open a business account.</li><li><strong>Limited Liability Company (LLC)</strong> — more protection, needed for investors. ₦35,000-50,000 with a lawyer.</li><li><strong>Tax Identification Number (TIN)</strong> — free from FIRS. Needed for most banking and contracts.</li><li><strong>NSITF, NHF, Pension</strong> — required once you hire employees. Use a payroll platform like Bento to handle these automatically.</li></ul>' }
+    ],
+    funding: [
+      { emoji:'💰', title:'How Startup Funding Actually Works', tag:'FUNDAMENTALS', desc:'Equity, valuation, dilution — explained simply without the jargon.', content:'<p>When an investor gives you money, they\'re buying a % of your company. If your company is valued at $1M and they invest $100K, they own 10%.</p><ul><li><strong>Pre-seed</strong> — $10K-$500K. Usually from angels, grants, accelerators. You likely have no revenue yet.</li><li><strong>Seed</strong> — $500K-$3M. You have some traction. Revenue or strong user growth.</li><li><strong>Series A</strong> — $3M+. You\'ve proven product-market fit and need to scale.</li><li><strong>Dilution</strong> — every funding round reduces your ownership %. Raise only what you need, when you need it.</li><li><strong>SAFE notes</strong> — the simplest way to raise early capital. No immediate equity — converts at the next priced round.</li></ul>' },
+      { emoji:'📄', title:'How to Write a Pitch Deck That Gets Funded', tag:'PITCH', desc:'The 10 slides every investor expects to see — and what to put on each one.', content:'<ul><li><strong>Slide 1 — Problem</strong>: One sentence. What painful problem exists?</li><li><strong>Slide 2 — Solution</strong>: Your product. Show don\'t tell — screenshot or demo.</li><li><strong>Slide 3 — Market Size</strong>: TAM/SAM/SOM. How big is the opportunity?</li><li><strong>Slide 4 — Traction</strong>: Revenue, users, growth rate. Numbers only.</li><li><strong>Slide 5 — Business Model</strong>: How you make money. Simple and clear.</li><li><strong>Slide 6 — Competition</strong>: Who else exists. Why you win.</li><li><strong>Slide 7 — Go-To-Market</strong>: How you get customers.</li><li><strong>Slide 8 — Team</strong>: Why YOU are the right people to build this.</li><li><strong>Slide 9 — Financials</strong>: 3-year projection. Be realistic.</li><li><strong>Slide 10 — The Ask</strong>: How much, what you\'ll use it for.</li></ul>' }
+    ]
+  };
+
+  const items = data[track] || [];
+  return items.map((item, i) => `
+  <div class="resource-card">
+    <div class="resource-inner" onclick="toggleResource(this)">
+      <div class="resource-header">
+        <div class="resource-emoji">${item.emoji}</div>
+        <div>
+          <div class="resource-tag">${item.tag}</div>
+          <div class="resource-title">${item.title}</div>
+        </div>
+      </div>
+      <div class="resource-desc">${item.desc}</div>
+    </div>
+    <div class="resource-expanded">
+      ${item.content}
+      ${item.link ? `<a class="resource-link" href="${item.link}" target="_blank" rel="noopener">${item.linkText} ↗</a>` : ''}
+    </div>
+  </div>`).join('');
+}
+
+// ============================
+// NAV
+// ============================
+function goTo(page, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  el.classList.add('active');
+  document.querySelector('.pages').scrollTop = 0;
+  if (page === 'discover' && !discoverLoaded) { fetchDiscover(false); discoverLoaded = true; }
+}
+
+// ============================
+// COMPARE TOGGLE
+// ============================
+let compareMode2 = false;
+function toggleCompare() {
+  compareMode2 = !compareMode2;
+  document.getElementById('toggleTrack').classList.toggle('on', compareMode2);
+  document.getElementById('ideaBSection').classList.toggle('show', compareMode2);
+}
+
+// ============================
+// VALIDATE
+// ============================
+async function validate() {
+  const ideaA = document.getElementById('ideaA').value.trim();
+  const ideaB = document.getElementById('ideaB').value.trim();
+  if (!ideaA) { alert('Please describe your idea first.'); return; }
+  if (compareMode2 && !ideaB) { alert('Please describe Idea B too.'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.classList.add('loading');
+  document.getElementById('results').classList.remove('show');
+
+  const industry = document.getElementById('industry').value;
+  const stage = document.getElementById('stage').value;
+  const market = document.getElementById('targetMarket').value.trim() || 'Nigerian market';
+  const budget = document.getElementById('budget').value;
+  const bg = document.getElementById('background').value.trim();
+
+  if (compareMode2) {
+    const [rA, rB] = await Promise.all([
+      fetchAnalysis(ideaA, industry, stage, market, budget, bg),
+      fetchAnalysis(ideaB, industry, stage, market, budget, bg)
+    ]);
+    if (rA && rB) {
+      lastResult = { idea: ideaA, industry, stage, market, result: rA, timestamp: Date.now() };
+      renderResults(rA, rB);
+    }
+  } else {
+    const r = await fetchAnalysis(ideaA, industry, stage, market, budget, bg);
+    if (r) {
+      lastResult = { idea: ideaA, industry, stage, market, result: r, timestamp: Date.now() };
+      renderResults(r, null);
+    }
+  }
+
+  btn.disabled = false; btn.classList.remove('loading');
+}
+
+async function fetchAnalysis(idea, industry, stage, market, budget, bg) {
+  const prompt = `You are rollyGPT, a brutally honest startup advisor. Analyse this idea. Return ONLY valid JSON, zero markdown:
+
+IDEA: ${idea}
+INDUSTRY: ${industry} | STAGE: ${stage} | MARKET: ${market} | BUDGET: ${budget} | BACKGROUND: ${bg||'Not provided'}
+
+{
+  "overall_score": <1-10>,
+  "verdict": "<BUILD IT NOW|PIVOT FIRST|NEEDS WORK|TOO RISKY|KILL IT>",
+  "verdict_reason": "<2 blunt sentences>",
+  "nigeria_score": <1-10>,
+  "nigeria_analysis": "<3-4 sentences on Nigeria fit, infrastructure, competition, regulations>",
+  "sections": [
+    {"title":"Problem Clarity","rating":"<STRONG|AVERAGE|WEAK>","score":<1-10>,"analysis":"<3 sentences>"},
+    {"title":"Market Size","rating":"<STRONG|AVERAGE|WEAK>","score":<1-10>,"analysis":"<3 sentences>"},
+    {"title":"Competition","rating":"<STRONG|AVERAGE|WEAK>","score":<1-10>,"analysis":"<3 sentences>"},
+    {"title":"Founder-Market Fit","rating":"<STRONG|AVERAGE|WEAK>","score":<1-10>,"analysis":"<3 sentences>"},
+    {"title":"Biggest Risks","rating":"<HIGH|MEDIUM|LOW>","score":<1-10>,"analysis":"<top 3 risks>"},
+    {"title":"Go-To-Market","rating":"<STRONG|AVERAGE|WEAK>","score":<1-10>,"analysis":"<how to get first 100 customers>"},
+    {"title":"MVP in 30 Days","rating":"<EASY|MODERATE|HARD>","score":<1-10>,"analysis":"<what to build first>"}
+  ],
+  "monetization": [
+    {"rank":1,"name":"<name>","description":"<2 sentences>"},
+    {"rank":2,"name":"<name>","description":"<2 sentences>"},
+    {"rank":3,"name":"<name>","description":"<2 sentences>"}
+  ],
+  "similar_startups": "<2 sentences on similar companies and lessons>",
+  "one_thing": "<single most important action in next 7 days>"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-calls': 'true'
+      },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 2000, messages: [{ role: 'user', content: prompt }] })
+    });
+    if (!res.ok) throw new Error('API ' + res.status);
+    const data = await res.json();
+    const clean = data.content[0].text.replace(/```json|```/g,'').trim();
+    return JSON.parse(clean);
+  } catch(e) {
+    alert('rollyGPT error: ' + e.message);
+    console.error(e);
+    return null;
+  }
+}
+
+// ============================
+// RENDER RESULTS
+// ============================
+function renderResults(r, rB) {
+  const results = document.getElementById('results');
+  results.classList.add('show');
+  setTimeout(() => results.scrollIntoView({ behavior: 'smooth' }), 100);
+
+  const score = r.overall_score;
+  const sc = score >= 7 ? 'var(--green)' : score >= 5 ? 'var(--amber)' : 'var(--red)';
+
+  document.getElementById('scoreNum').textContent = score + '/10';
+  document.getElementById('scoreNum').style.color = sc;
+  document.getElementById('verdictReason').textContent = r.verdict_reason;
+  setTimeout(() => {
+    document.getElementById('scoreBar').style.width = (score/10*100)+'%';
+    document.getElementById('scoreBar').style.background = sc;
+  }, 100);
+
+  const vt = document.getElementById('verdictTag');
+  vt.textContent = r.verdict;
+  vt.style.cssText = `color:${sc};background:${sc === 'var(--green)' ? 'rgba(34,197,94,0.12)' : sc === 'var(--amber)' ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)'};border:1px solid ${sc === 'var(--green)' ? 'rgba(34,197,94,0.3)' : sc === 'var(--amber)' ? 'rgba(245,158,11,0.3)' : 'rgba(239,68,68,0.3)'}`;
+
+  document.getElementById('nigeriaNum').textContent = r.nigeria_score;
+  setTimeout(() => { document.getElementById('nigeriaBar').style.width = (r.nigeria_score/10*100)+'%'; }, 200);
+  typeText('nigeriaText', r.nigeria_analysis);
+
+  const icons = {'Problem Clarity':'🎯','Market Size':'📊','Competition':'⚔️','Founder-Market Fit':'🧠','Biggest Risks':'⚠️','Go-To-Market':'🚀','MVP in 30 Days':'🛠️'};
+  const rc = {'STRONG':'rgba(34,197,94','EASY':'rgba(34,197,94','LOW':'rgba(34,197,94','AVERAGE':'rgba(245,158,11','MODERATE':'rgba(245,158,11','MEDIUM':'rgba(245,158,11','WEAK':'rgba(239,68,68','HARD':'rgba(239,68,68','HIGH':'rgba(239,68,68'};
+  const rtc = {'STRONG':'#22c55e','EASY':'#22c55e','LOW':'#22c55e','AVERAGE':'#f59e0b','MODERATE':'#f59e0b','MEDIUM':'#f59e0b','WEAK':'#ef4444','HARD':'#ef4444','HIGH':'#ef4444'};
+
+  document.getElementById('analysisContainer').innerHTML = r.sections.map((s,i) => {
+    const rb = rc[s.rating]||'rgba(100,100,100'; const rt = rtc[s.rating]||'#888';
+    return `<div class="analysis-card" style="animation-delay:${i*0.07}s">
+      <div class="ac-header">
+        <div class="ac-icon" style="background:${rb},0.1)">${icons[s.title]||'📌'}</div>
+        <div class="ac-title">${s.title}</div>
+        <div class="ac-rating" style="color:${rt};background:${rb},0.1)">${s.rating} · ${s.score}/10</div>
+      </div>
+      <div class="ac-body">${s.analysis}</div>
+    </div>`;
+  }).join('') + `
+  <div class="analysis-card" style="animation-delay:0.6s">
+    <div class="ac-header"><div class="ac-icon" style="background:rgba(96,165,250,0.1)">🏢</div><div class="ac-title">Similar Startups</div></div>
+    <div class="ac-body">${r.similar_startups}</div>
+  </div>
+  <div class="analysis-card" style="animation-delay:0.7s;border-color:rgba(245,158,11,0.25)">
+    <div class="ac-header"><div class="ac-icon" style="background:rgba(245,158,11,0.1)">⚡</div><div class="ac-title">Your #1 Next Step</div><div class="ac-rating" style="color:var(--amber);background:rgba(245,158,11,0.1)">DO THIS NOW</div></div>
+    <div class="ac-body" style="color:var(--text);font-weight:500">${r.one_thing}</div>
+  </div>`;
+
+  document.getElementById('monoList').innerHTML = r.monetization.map(m => `
+  <li class="mono-item">
+    <div class="mono-rank">${m.rank}</div>
+    <div><div class="mono-name">${m.name}</div><div class="mono-desc">${m.description}</div></div>
+  </li>`).join('');
+
+  // Compare section
+  if (rB) {
+    const cs = document.getElementById('compareSection');
+    cs.style.display = 'block';
+    const winner = r.overall_score >= rB.overall_score ? 'A' : 'B';
+    const scA = r.overall_score >= 7 ? '#22c55e' : r.overall_score >= 5 ? '#f59e0b' : '#ef4444';
+    const scB = rB.overall_score >= 7 ? '#22c55e' : rB.overall_score >= 5 ? '#f59e0b' : '#ef4444';
+    document.getElementById('cScoreA').textContent = r.overall_score+'/10';
+    document.getElementById('cScoreA').style.color = scA;
+    document.getElementById('cVerdictA').textContent = r.verdict;
+    document.getElementById('cScoreB').textContent = rB.overall_score+'/10';
+    document.getElementById('cScoreB').style.color = scB;
+    document.getElementById('cVerdictB').textContent = rB.verdict;
+    document.getElementById('cCard'+winner).classList.add('winner');
+    document.getElementById('compareVerdictCard').innerHTML = `<div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:0.06em;color:var(--amber);margin-bottom:10px;">⚡ ROLLY'S VERDICT</div><p style="font-size:0.85rem;color:var(--muted);line-height:1.6"><strong style="color:var(--text)">Idea ${winner} wins</strong> (${winner==='A'?r.overall_score:rB.overall_score}/10 vs ${winner==='A'?rB.overall_score:r.overall_score}/10). Focus your energy on Idea ${winner} — it shows stronger fundamentals for your stage and market.</p>`;
+  } else {
+    document.getElementById('compareSection').style.display = 'none';
+  }
+}
+
+// ============================
+// TYPEWRITER
+// ============================
+function typeText(elId, text, speed=10) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '<span class="scursor"></span>';
+  let i = 0;
+  function next() {
+    if (i < text.length) { el.innerHTML = text.slice(0,++i)+'<span class="scursor"></span>'; setTimeout(next, speed); }
+    else { el.innerHTML = text; }
+  }
+  next();
+}
+
+// ============================
+// HISTORY
+// ============================
+let lastResultData = null;
+function saveResult() {
+  if (!lastResult) { alert('Run an analysis first.'); return; }
+  const h = JSON.parse(localStorage.getItem('rollyHistory')||'[]');
+  h.unshift({ id: Date.now(), idea: lastResult.idea.slice(0,80), score: lastResult.result.overall_score, verdict: lastResult.result.verdict, industry: lastResult.industry, timestamp: lastResult.timestamp, full: lastResult });
+  localStorage.setItem('rollyHistory', JSON.stringify(h.slice(0,20)));
+  alert('✅ Saved to history!');
+}
+
+function openHistory() {
+  const h = JSON.parse(localStorage.getItem('rollyHistory')||'[]');
+  document.getElementById('historyList').innerHTML = !h.length
+    ? '<div class="empty-state">No validations saved yet.<br>Run an analysis and tap Save.</div>'
+    : h.map(item => `<div class="history-item" onclick="loadFromHistory(${item.id})">
+        <div class="history-item-title">${item.idea}...</div>
+        <div class="history-meta">
+          <span style="color:${item.score>=7?'var(--green)':item.score>=5?'var(--amber)':'var(--red)'}">${item.score}/10 · ${item.verdict}</span>
+          <span>${item.industry}</span>
+          <span>${new Date(item.timestamp).toLocaleDateString()}</span>
+        </div>
+      </div>`).join('');
+  document.getElementById('historyPanel').classList.add('show');
+}
+
+function loadFromHistory(id) {
+  const h = JSON.parse(localStorage.getItem('rollyHistory')||'[]');
+  const item = h.find(x=>x.id===id);
+  if (!item) return;
+  lastResult = item.full;
+  renderResults(item.full.result, null);
+  closeHistory();
+  goTo('validate', document.querySelector('.nav-item'));
+}
+
+function closeHistory() { document.getElementById('historyPanel').classList.remove('show'); }
+
+// ============================
+// RETRY / SHARE / RESET
+// ============================
+async function retryAnalysis() {
+  const idea = document.getElementById('ideaA').value.trim();
+  if (!idea) { alert('Enter an idea first.'); return; }
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.classList.add('loading');
+  const r = await fetchAnalysis(idea, document.getElementById('industry').value, document.getElementById('stage').value, document.getElementById('targetMarket').value||'Nigerian market', document.getElementById('budget').value, document.getElementById('background').value);
+  if (r) { lastResult = { idea, industry: document.getElementById('industry').value, stage: document.getElementById('stage').value, market: document.getElementById('targetMarket').value, result: r, timestamp: Date.now() }; renderResults(r, null); }
+  btn.disabled = false; btn.classList.remove('loading');
+}
+
+function shareResult() {
+  if (!lastResult) return;
+  const r = lastResult.result;
+  const text = `I just stress-tested my business idea on rollyGPT!\n\n📊 Score: ${r.overall_score}/10\n🎯 Verdict: ${r.verdict}\n🇳🇬 Nigeria Score: ${r.nigeria_score}/10\n\n⚡ Next Step: "${r.one_thing}"\n\nTry it yourself!`;
+  if (navigator.share) navigator.share({ title: 'rollyGPT Analysis', text });
+  else navigator.clipboard.writeText(text).then(() => alert('Copied to clipboard!'));
+}
+
+function resetForm() {
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('ideaA').value = '';
+  document.getElementById('ideaB').value = '';
+  document.querySelector('.pages').scrollTop = 0;
+}
+
+// ============================
+// DISCOVER (Hacker News)
+// ============================
+const HN_CATS = { top: 'topstories', new: 'newstories', show: 'showstories', ask: 'askstories', jobs: 'jobstories' };
+
+async function fetchDiscover(force) {
+  if (!force && discoverLoaded) return;
+  const list = document.getElementById('discoverList');
+  list.innerHTML = [...Array(6)].map((_,i)=>`<div class="article-card" style="animation-delay:${i*0.06}s"><div class="article-body"><div style="display:flex;gap:8px;margin-bottom:8px"><div class="sk" style="width:60px;height:16px"></div><div class="sk" style="width:50px;height:16px"></div></div><div class="sk" style="width:100%;height:15px;margin-bottom:5px"></div><div class="sk" style="width:75%;height:15px;margin-bottom:8px"></div><div class="sk" style="width:100%;height:12px"></div></div></div>`).join('');
+
+  try {
+    const cat = HN_CATS[discoverCat] || 'topstories';
+    const res = await fetch(`https://hacker-news.firebaseio.com/v0/${cat}.json`);
+    const ids = (await res.json()).slice(0, 20);
+    const stories = await Promise.all(ids.map(id => fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).then(r=>r.json()).catch(()=>null)));
+    const valid = stories.filter(s => s && s.title && s.url !== undefined);
+
+    list.innerHTML = valid.slice(0,15).map((s,i) => {
+      const ago = getTimeAgo(new Date(s.time*1000));
+      const domain = s.url ? (new URL(s.url).hostname.replace('www.','')) : 'news.ycombinator.com';
+      const hnUrl = s.url || `https://news.ycombinator.com/item?id=${s.id}`;
+      return `<a class="article-card" href="${hnUrl}" target="_blank" rel="noopener" style="animation-delay:${i*0.05}s">
+        <div class="article-body">
+          <div class="article-meta">
+            <span class="article-source">${domain.slice(0,20)}</span>
+            <span class="article-time">${ago}</span>
+            ${s.score ? `<span class="article-pts">▲ ${s.score}</span>` : ''}
+          </div>
+          <div class="article-title">${s.title}</div>
+          ${s.text ? `<div class="article-excerpt">${s.text.replace(/<[^>]*>/g,'').slice(0,120)}...</div>` : ''}
+        </div>
+        <div class="article-footer">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          ${s.descendants||0} comments
+          <span style="margin-left:auto">Open ↗</span>
+        </div>
+      </a>`;
+    }).join('');
+  } catch(e) {
+    list.innerHTML = '<div class="empty-state">⚠️ Unable to load stories.<br>Check your connection and tap Refresh.</div>';
+  }
+}
+
+function setDiscoverCat(cat, el) {
+  discoverCat = cat;
+  document.querySelectorAll('#discoverCats .pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  discoverLoaded = false;
+  fetchDiscover(true);
+}
+
+function getTimeAgo(date) {
+  const d = Math.floor((Date.now()-date)/1000);
+  if(d<60) return d+'s ago';
+  if(d<3600) return Math.floor(d/60)+'m ago';
+  if(d<86400) return Math.floor(d/3600)+'h ago';
+  return Math.floor(d/86400)+'d ago';
+}
+
+// ============================
+// LEARN
+// ============================
+function setLearnTrack(track, el) {
+  document.querySelectorAll('.track-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.track-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('track-'+track).classList.add('active');
+}
+
+function toggleResource(el) {
+  const expanded = el.nextElementSibling;
+  expanded.classList.toggle('show');
+}
+</script>
+</body>
+</html>
